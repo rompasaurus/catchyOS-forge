@@ -20,7 +20,12 @@
 #          3. AutoEnable=true           — adapter powers on at boot/resume
 #          4. btusb autosuspend off     — USB BT chips (Intel AX2xx etc.) drop links
 #                                          after suspend when autosuspended
-#          5. Mark every paired PlayStation controller as trusted
+#          5. Disable BlueZ's host-side auto-reconnect for the pad (root cause):
+#             flip HIDNormallyConnectable to false in BlueZ's cached SDP record so
+#             BlueZ stops paging the pad and lets it reconnect itself
+#          6. Mark every paired PlayStation controller as trusted
+#
+# Re-run after re-pairing the controller (pairing rewrites BlueZ's cache).
 #
 # Run with: bash scripts/setup-ps4-bt-controller.sh   (NOT with sudo)
 #
@@ -128,14 +133,7 @@ else
     log "hid_playstation driver loaded."
 fi
 
-# ─── 6. Restart bluetooth ────────────────────────────────────────────────────
-
-info "Restarting bluetooth service..."
-sudo systemctl enable --now bluetooth > /dev/null 2>&1 || true
-sudo systemctl restart bluetooth
-sleep 3
-
-# ─── 7. Trust paired PlayStation controllers ─────────────────────────────────
+# ─── 6. Find paired PlayStation controllers ──────────────────────────────────
 # Sony vendor ID 054C: DS4 v1 05C4, DS4 v2 09CC, DualSense 0CE6, DualSense Edge 0DF2
 
 PS_MACS=()
@@ -145,6 +143,57 @@ while read -r _ mac _; do
         PS_MACS+=("$mac")
     fi
 done < <(bluetoothctl devices Paired 2>/dev/null || bluetoothctl devices 2>/dev/null)
+
+# ─── 7. Stop BlueZ racing the controller on reconnect (the actual root cause) ─
+# The controller's SDP record sets HIDNormallyConnectable=true, so BlueZ enters
+# "reconnect mode" whenever the pad drops (power off, sleep) and pages it every 30s
+# for 3 minutes. An outgoing attempt holds the HID control channel open, so when you
+# press PS mid-attempt bluetoothd rejects the pad's own connection with
+# "Refusing input device connect: Operation already in progress" (input_device_set_channel
+# returns -EALREADY). PlayStation pads always reconnect themselves (PS button), so we flip
+# HIDNormallyConnectable (SDP attr 0x020D, bytes 09 02 0D 28 01) to false in BlueZ's cached
+# record. reconnect_mode becomes "device": BlueZ waits, the pad connects, no race.
+# BlueZ rewrites this cache when the pad is re-paired, so re-run this script after re-pairing.
+
+if [[ ${#PS_MACS[@]} -gt 0 ]]; then
+    info "Disabling host-side auto-reconnect for PlayStation controllers..."
+    for mac in "${PS_MACS[@]}"; do
+        result=$(sudo python3 -I - "$mac" <<'PY'
+import glob, re, sys
+mac = sys.argv[1].upper()
+files = glob.glob(f"/var/lib/bluetooth/*/cache/{mac}")
+if not files:
+    print("nocache"); sys.exit()
+status = "already"
+for path in files:
+    text = open(path).read()
+    new = re.sub(r"(09020[Dd]28)01", r"\g<1>00", text)
+    if new != text:
+        open(path, "w").write(new)
+        status = "patched"
+    elif not re.search(r"09020[Dd]2800", text):
+        status = "noattr"
+print(status)
+PY
+)
+        case "$result" in
+            patched) log "$mac: host auto-reconnect disabled (pad reconnects itself)" ;;
+            already) log "$mac: host auto-reconnect already disabled" ;;
+            noattr)  log "$mac: no NormallyConnectable flag — BlueZ already waits for the pad" ;;
+            nocache) warn "$mac: no BlueZ SDP cache yet — connect the pad once, then re-run this script" ;;
+            *)       warn "$mac: could not patch SDP cache ($result)" ;;
+        esac
+    done
+fi
+
+# ─── 8. Restart bluetooth (reloads cache + config) ───────────────────────────
+
+info "Restarting bluetooth service..."
+sudo systemctl enable --now bluetooth > /dev/null 2>&1 || true
+sudo systemctl restart bluetooth
+sleep 3
+
+# ─── 9. Trust paired PlayStation controllers ─────────────────────────────────
 
 if [[ ${#PS_MACS[@]} -eq 0 ]]; then
     warn "No paired PlayStation controller found."
@@ -157,7 +206,7 @@ else
     done
 fi
 
-# ─── 8. Verify ───────────────────────────────────────────────────────────────
+# ─── 10. Verify ───────────────────────────────────────────────────────────────
 
 echo ""
 info "Verification:"
