@@ -20,8 +20,8 @@ IMG = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg")
 VID = (".mp4", ".mkv", ".avi", ".webm", ".mov", ".wmv", ".mpg", ".mpeg")
 KINDS = ["covers", "screenshots", "titlescreens", "miximages", "marquees", "3dboxes",
          "backcovers", "fanart", "physicalmedia", "videos"]
-ES_SYSTEMS = "/usr/share/es-de/resources/systems/linux/es_systems.xml"
-CUSTOM = os.path.expanduser("~/ES-DE/custom_systems/es_systems.xml")
+ES_SYSTEMS = os.environ.get("ESDE_SYSTEMS_XML", "/usr/share/es-de/resources/systems/linux/es_systems.xml")
+CUSTOM = os.environ.get("ESDE_CUSTOM_SYSTEMS_XML", os.path.expanduser("~/ES-DE/custom_systems/es_systems.xml"))
 
 exts = {}
 for f in (ES_SYSTEMS, CUSTOM):

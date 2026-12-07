@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 
 ROMS = sys.argv[1]
 BACKUP = sys.argv[2] if len(sys.argv) > 2 else None
-ES_SYSTEMS = "/usr/share/es-de/resources/systems/linux/es_systems.xml"
+ES_SYSTEMS = os.environ.get("ESDE_SYSTEMS_XML", "/usr/share/es-de/resources/systems/linux/es_systems.xml")
 
 DEFAULT_EMULATOR = {
     "n3ds":        "Azahar (Standalone)",
@@ -28,6 +28,14 @@ DEFAULT_EMULATOR = {
     "ps3":         "RPCS3 Directory (Standalone)",
     "xbox360":     "Xenia Edge (Standalone)",
 }
+
+# Overrides: ESDE_DEFAULT_EMULATORS="atarijaguar=BigPEmu (Standalone);xbox360=..." (Windows labels differ)
+for item in filter(None, os.environ.get("ESDE_DEFAULT_EMULATORS", "").split(";")):
+    k, _, v = item.partition("=")
+    if v:
+        DEFAULT_EMULATOR[k.strip()] = v.strip()
+    else:
+        DEFAULT_EMULATOR.pop(k.strip(), None)
 
 labels = {}
 if os.path.exists(ES_SYSTEMS):

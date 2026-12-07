@@ -64,8 +64,8 @@ def repo_index(repo):
 
 
 system_exts = {}
-for f in ("/usr/share/es-de/resources/systems/linux/es_systems.xml",
-          os.path.expanduser("~/ES-DE/custom_systems/es_systems.xml")):
+for f in (os.environ.get("ESDE_SYSTEMS_XML", "/usr/share/es-de/resources/systems/linux/es_systems.xml"),
+          os.environ.get("ESDE_CUSTOM_SYSTEMS_XML", os.path.expanduser("~/ES-DE/custom_systems/es_systems.xml"))):
     if os.path.exists(f):
         for s in ET.parse(f).getroot().iter("system"):
             system_exts[s.findtext("name")] = {e.lower() for e in (s.findtext("extension") or "").split()}
