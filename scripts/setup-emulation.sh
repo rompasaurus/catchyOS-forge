@@ -326,6 +326,16 @@ if command -v rpcs3 >/dev/null && [[ ! -f "$HOME/.config/rpcs3/dev_flash/vsh/etc
     fi
 fi
 
+# RPCS3: PS4 pad via SDL as player 1 (without this the pad does nothing);
+# per-game fixes (Demon's Souls: Write Color Buffers, else the world renders black)
+if command -v rpcs3 >/dev/null; then
+    mkdir -p "$HOME/.config/rpcs3/input_configs/global" "$HOME/.config/rpcs3/custom_configs"
+    [[ -f "$HOME/.config/rpcs3/input_configs/global/Default.yml" ]] || {
+        cp "$CFG/rpcs3/Default.yml" "$HOME/.config/rpcs3/input_configs/global/Default.yml"
+        log "RPCS3: PS4 controller mapped (SDL, player 1). PS button opens RPCS3's home menu (exit game)."; }
+    cp -n "$CFG"/rpcs3/custom_configs/*.yml "$HOME/.config/rpcs3/custom_configs/"
+fi
+
 # ─── 8. Arcade artwork ───────────────────────────────────────────────────────
 step "8. Artwork"
 
@@ -420,6 +430,6 @@ echo "    PS + R1 / PS + L1 ......... save / load state"
 echo "    PS + R2 ................... fast-forward"
 echo ""
 echo "  One-time manual steps:"
-echo "    • RPCS3 (PS3) and Azahar (3DS): map the controller once in their settings"
+echo "    • Azahar (3DS): map the controller once in its settings"
 echo "    • Steam running? Settings > Controller > turn off 'Guide button focuses Steam'"
 echo "    • PS4 controller drops after sleep: bash scripts/setup-ps4-bt-controller.sh"
