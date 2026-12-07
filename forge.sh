@@ -70,12 +70,13 @@ show_menu() {
     echo "  17) Rounded Corners      (Round all 4 window corners)"
     echo "  18) Zsh Theme + Icons    (Starship Catppuccin Powerline + Nerd Font)"
     echo "  19) Anki Flashcards       (Spaced-repetition learning app)"
+    echo "  20) PS4/PS5 BT Controller (Reconnect after sleep/reboot fix)"
     echo ""
     echo -e "  ${BOLD}── Batch ──${NC}"
-    echo "  20) All of the above"
+    echo "  21) All of the above"
     echo "   0) Exit"
     echo ""
-    read -rp "Choice [0-20]: " choice
+    read -rp "Choice [0-21]: " choice
     echo ""
 
     case "$choice" in
@@ -98,7 +99,8 @@ show_menu() {
         17) run_script "setup-rounded-corners.sh" ;;
         18) run_script "setup-zsh-theme.sh" ;;
         19) run_script "setup-anki.sh" ;;
-        20) run_all ;;
+        20) run_script "setup-ps4-bt-controller.sh" ;;
+        21) run_all ;;
         0)  echo "Bye!"; exit 0 ;;
         *)  err "Invalid choice"; show_menu ;;
     esac
@@ -115,6 +117,7 @@ run_all() {
     run_script "setup-tailscale.sh"
     run_script "patch-taskbar-indicator.sh"
     run_script "setup-xbox-bt-controller.sh"
+    run_script "setup-ps4-bt-controller.sh"
     run_script "install-software.sh" "--all"
     run_script "setup-cac.sh"
     run_script "setup-claude-code.sh"
@@ -150,6 +153,7 @@ for arg in "$@"; do
         --tailscale) run_script "setup-tailscale.sh" ;;
         --taskbar)   run_script "patch-taskbar-indicator.sh" ;;
         --xbox)      run_script "setup-xbox-bt-controller.sh" ;;
+        --ps4)       run_script "setup-ps4-bt-controller.sh" ;;
         --software)  run_script "install-software.sh" ;;
         --cac)       run_script "setup-cac.sh" ;;
         --claude)    run_script "setup-claude-code.sh" ;;
@@ -174,6 +178,7 @@ for arg in "$@"; do
             echo "  --tailscale  Tailscale VPN"
             echo "  --taskbar    Uniform light gray taskbar indicator"
             echo "  --xbox       Xbox Bluetooth controller (xpadneo)"
+            echo "  --ps4        PS4/PS5 Bluetooth controller reconnect fix"
             echo "  --software   Software selection (browsers, IDEs, media, etc.)"
             echo "  --cac        CAC smart card setup for Chrome"
             echo "  --claude     Claude Code CLI (Anthropic)"

@@ -28,6 +28,7 @@ A modular, idempotent system setup framework for **CachyOS** (Arch Linux). One m
   - [setup-easy-swipe.sh — Mouse Gestures](#setup-easy-swipesh--mouse-gestures)
   - [setup-touchpad-gestures.sh — Touchpad Gestures](#setup-touchpad-gesturessh--touchpad-gestures)
   - [setup-xbox-bt-controller.sh — Xbox Controller](#setup-xbox-bt-controllersh--xbox-controller)
+  - [setup-ps4-bt-controller.sh — PS4/PS5 Controller](#setup-ps4-bt-controllersh--ps4ps5-controller)
   - [setup-cac.sh — DoD CAC Smart Card](#setup-cacsh--dod-cac-smart-card)
   - [setup-citrix-cac.sh — Citrix VDI + CAC](#setup-citrix-cacsh--citrix-vdi--cac)
   - [setup-claude-code.sh — Claude Code CLI](#setup-claude-codesh--claude-code-cli)
@@ -133,6 +134,7 @@ bash forge.sh --docker --jetbrains --cli --zsh
 | `--tailscale` | Tailscale VPN |
 | `--taskbar` | Taskbar indicator patch |
 | `--xbox` | Xbox Bluetooth controller driver |
+| `--ps4` | PS4/PS5 Bluetooth controller reconnect fix |
 | `--software` | Interactive software selection |
 | `--cac` | DoD CAC smart card for Chrome |
 | `--claude` | Claude Code CLI |
@@ -272,6 +274,17 @@ Fixes Xbox One S Bluetooth connectivity by:
 2. Installing the `xpadneo` DKMS driver with kernel headers
 3. Creating udev rules for Xbox controller product IDs
 4. Reconnecting the controller to re-probe with the new module
+
+### setup-ps4-bt-controller.sh — PS4/PS5 Controller
+
+Fixes a DualShock 4 / DualSense that won't reconnect after sleep or reboot (light bar blinks, then gives up; only "forget + re-pair" worked). The bluetoothd log shows a connection collision — `Refusing input device connect: Operation already in progress` — followed by `Permission denied` on re-pair. The script:
+1. Sets `FastConnectable = true` in `/etc/bluetooth/main.conf` so the controller's own connect attempt wins
+2. Sets `JustWorksRepairing = always` so a bonded controller can re-pair (SHARE + PS) without "forget device"
+3. Sets `AutoEnable = true` so the adapter powers on at boot/resume
+4. Disables `btusb` USB autosuspend (Intel AX2xx and other USB BT chips drop links after suspend)
+5. Marks every paired Sony controller (vendor `054C`) as trusted and restarts bluetooth
+
+Backs up `main.conf` to `main.conf.bak-before-ps4fix` on first run. Idempotent. Run without sudo.
 
 ### setup-cac.sh — DoD CAC Smart Card
 
@@ -459,6 +472,7 @@ catchyOS-forge/
     ├── setup-easy-swipe.sh             # Mouse gesture workspace switching
     ├── setup-touchpad-gestures.sh      # 3-finger touchpad gestures
     ├── setup-xbox-bt-controller.sh     # Xbox BT controller (xpadneo)
+    ├── setup-ps4-bt-controller.sh      # PS4/PS5 BT reconnect fix
     ├── setup-cac.sh                    # DoD CAC smart card
     ├── setup-citrix-cac.sh             # Citrix VDI + CAC passthrough
     ├── setup-claude-code.sh            # Claude Code CLI
@@ -573,6 +587,7 @@ Fix specific hardware issues:
 
 ```bash
 bash scripts/setup-xbox-bt-controller.sh   # Xbox BT controller
+bash scripts/setup-ps4-bt-controller.sh    # PS4/PS5 BT reconnect fix
 bash scripts/setup-mt7927-wifi-bt.sh        # MediaTek WiFi 7 + BT
 bash scripts/fix-bluetooth.sh              # Recover after sleep/suspend
 ```
