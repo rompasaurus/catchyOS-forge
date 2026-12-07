@@ -96,6 +96,13 @@ print(f"{len(games)} games in {len({s for s, _ in games})} systems")
 def hash_one(sp):
     system, rel = sp
     full = os.path.normpath(os.path.join(a.roms, system, rel))
+    if full.lower().endswith(".m3u"):   # RetroArch hashes the first disc of a playlist
+        try:
+            first = next(l.strip() for l in open(full, encoding="utf-8", errors="replace")
+                         if l.strip() and not l.startswith("#"))
+            full = os.path.normpath(os.path.join(os.path.dirname(full), first))
+        except (StopIteration, OSError):
+            return sp, "error"
     if os.path.splitext(full)[1].lower() in NO_HASH:
         return sp, "nohash"
     st = os.stat(full)
@@ -124,12 +131,12 @@ with cf.ThreadPoolExecutor(8) as ex:
 save_cache()
 
 # ── 3. RA lookups ────────────────────────────────────────────────────────────
-library, official, titles = {}, set(), {}
+library, official, titles, n_official = {}, set(), {}, {}
 for cid in sorted(set(SYSTEMS[s] for s, _ in games)):
     library[cid] = {k.lower(): v for k, v in req({"r": "hashlibrary", "c": cid}).get("MD5List", {}).items()}
     titles.update({int(k): v for k, v in (req({"r": "gameslist", "c": cid}).get("Response") or {}).items()})
     off = {int(k) for k in (req({"r": "officialgameslist", "c": cid}).get("Response") or {})}
-    official |= off
+    official |= off; n_official[cid] = len(off)
     print(f"  console {cid:3}: {len(library[cid]):5} known hashes, {len(off):5} games with achievements")
 
 ids = {library[SYSTEMS[s]].get(h) for (s, _), h in hashes.items()} - {None, 0}
@@ -166,7 +173,9 @@ save_cache()
 # ── 4. results ───────────────────────────────────────────────────────────────
 result = {}   # (system, rel) -> (status, gid, title, count or None)
 for (s, rel), h in hashes.items():
-    if h == "nohash":
+    if not n_official.get(SYSTEMS[s]):
+        result[(s, rel)] = ("system has no RA support", "", "", "")
+    elif h == "nohash":
         result[(s, rel)] = ("not checked (format)", "", "", "")
     elif h == "error":
         result[(s, rel)] = ("hash error", "", "", "")
