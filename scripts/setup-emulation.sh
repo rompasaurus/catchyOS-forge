@@ -21,10 +21,12 @@
 #    6. ES-DE: gamelist + artwork links to the drive, Apple II .m3u support,
 #       9 themes (+ extra-small font option), PS4 controller layout
 #    7. PCSX2 + Dolphin configs (PS-button hotkeys, L3+R3 menu/exit, Vulkan, upscaling),
-#       PS3 firmware for RPCS3
+#       PS3 firmware, PS4 pad + per-game fixes for RPCS3
 #    8. Artwork: arcade + any game without art from libretro-thumbnails; copies art
 #       for folder-style games (ScummVM, PS3 .ps3, ...) to the name ES-DE looks for
 #    9. RetroAchievements login (token only; your password is never stored)
+#   10. PS4: extracts <roms>/ps4/*/*.pkg (game, update, DLC) to ~/Games/PS4 for shadPS4
+#   11. Tags games that have RetroAchievements in ES-DE (description line + collection)
 #
 # Usage: bash scripts/setup-emulation.sh [options]     (NOT with sudo)
 #   --roms PATH           roms folder on the drive (default: auto-detect */roms)
@@ -33,6 +35,8 @@
 #   --no-achievements     don't ask for a RetroAchievements login
 #   --reset-theme         re-apply the default theme settings (Art Book Next, x-small)
 #   --ps4-controller      also run setup-ps4-bt-controller.sh
+#   --skip-ps4            don't install the PS4 PKGs (needs ~1x their size free, ~40 min)
+#   --ps4-dir PATH        where PS4 games are installed (default: ~/Games/PS4)
 #
 set -euo pipefail
 
@@ -47,7 +51,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CFG="$SCRIPT_DIR/../configs/emulation"
 TOOLS="$CFG/tools"
 
-ROMS_ARG=""; SKIP_PKG=0; SKIP_ART=0; NO_RA=0; RESET_THEME=0; PS4_CTRL=0
+ROMS_ARG=""; SKIP_PKG=0; SKIP_ART=0; NO_RA=0; RESET_THEME=0; PS4_CTRL=0; SKIP_PS4=0; PS4_DIR="$HOME/Games/PS4"
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --roms)            ROMS_ARG="${2:-}"; shift ;;
@@ -56,7 +60,9 @@ while [[ $# -gt 0 ]]; do
         --no-achievements) NO_RA=1 ;;
         --reset-theme)     RESET_THEME=1 ;;
         --ps4-controller)  PS4_CTRL=1 ;;
-        -h|--help)         sed -n '2,36p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --skip-ps4)        SKIP_PS4=1 ;;
+        --ps4-dir)         PS4_DIR="${2:-}"; shift ;;
+        -h|--help)         sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) err "Unknown option: $1"; exit 1 ;;
     esac
     shift
@@ -144,6 +150,7 @@ else
         libretro-scummvm libretro-dolphin libretro-ppsspp \
         libretro-mame libretro-nestopia libretro-kronos libretro-fbneo-git \
         dolphin-emu ppsspp \
+        dotnet-sdk unzip \
         mame mednafen ares-emu scummvm mgba-qt snes9x-gtk stella vice desmume fs-uae fs-uae-launcher
 
     info "AUR: ES-DE and main standalone emulators..."
@@ -250,6 +257,8 @@ done
 log "Linked gamelists + media for $n systems"
 
 cp "$CFG/es-de/custom_systems/es_systems.xml" "$ESDE/custom_systems/es_systems.xml"
+cp "$CFG/es-de/custom_systems/es_find_rules.xml" "$ESDE/custom_systems/es_find_rules.xml"
+mkdir -p "$ESDE/gamelists/ps4"; [[ -d "$ROMS/ps4" ]] && ln -sfn "$ROMS/ps4/gamelist.xml" "$ESDE/gamelists/ps4/gamelist.xml"
 log "Custom systems: Apple II .m3u playlists"
 
 while read -r url; do
@@ -412,9 +421,50 @@ PY
     fi
 fi
 
-# ─── 10. PS4 controller (optional) ───────────────────────────────────────────
+# ─── 10. PS4 games ───────────────────────────────────────────────────────────
+step "10. PS4 games (shadPS4)"
+if [[ $SKIP_PS4 -eq 1 ]]; then
+    info "Skipped (--skip-ps4)."
+elif compgen -G "$ROMS/ps4/*/*.pkg" >/dev/null || compgen -G "$ROMS/ps4/*.pkg" >/dev/null; then
+    need=$(du -sb "$ROMS/ps4" | cut -f1); mkdir -p "$PS4_DIR"
+    free=$(df -B1 --output=avail "$PS4_DIR" | tail -1)
+    if (( free < need )); then
+        warn "PS4: need $((need/1024**3)) GB free in $PS4_DIR, have $((free/1024**3)) GB — skipped"
+    else
+        bash "$TOOLS/install-ps4-games.sh" "$ROMS" "$PS4_DIR" || warn "PS4 install had errors (see above)"
+    fi
+else
+    info "No PS4 PKGs on the drive."
+fi
+
+# ─── 11. Achievement tags in ES-DE ───────────────────────────────────────────
+step "11. RetroAchievements tags"
+if [[ $NO_RA -eq 1 ]]; then
+    info "Skipped (--no-achievements)."
+elif ! grep -q '^cheevos_token = "[^"]' "$HOME/.config/retroarch/retroarch.cfg" 2>/dev/null; then
+    info "Not logged in to RetroAchievements — skipped."
+else
+    RAH="$HOME/.local/share/emu-tools/RAHasher"
+    if [[ ! -x "$RAH" ]]; then
+        info "Building RAHasher (RetroAchievements' own hashing tool)..."
+        src=$(mktemp -d)
+        git clone -q --depth 1 --recurse-submodules --shallow-submodules \
+            https://github.com/RetroAchievements/RALibretro "$src" &&
+        make -C "$src" -f Makefile.RAHasher HAVE_CHD=1 -j"$(nproc)" >/dev/null 2>&1 &&
+        install -Dm755 "$src/bin64/RAHasher" "$RAH" || warn "RAHasher build failed"
+        rm -rf "$src"
+    fi
+    if [[ -x "$RAH" ]]; then
+        info "Checking every game against RetroAchievements (first run ~1 h: counts are fetched at 1/s, then cached)..."
+        pgrep -x es-de >/dev/null && { pkill -TERM -x es-de || true; sleep 3; }
+        python3 -I "$TOOLS/tag-retroachievements.py" "$ROMS" --hasher "$RAH" --apply | tail -6 \
+            || warn "Achievement tagging failed (re-run the script later)"
+    fi
+fi
+
+# ─── 12. PS4 controller (optional) ───────────────────────────────────────────
 if [[ $PS4_CTRL -eq 1 ]]; then
-    step "10. PS4 / PS5 Bluetooth controller"
+    step "12. PS4 / PS5 Bluetooth controller"
     bash "$SCRIPT_DIR/setup-ps4-bt-controller.sh"
 fi
 
@@ -428,6 +478,8 @@ echo "    PS + Triangle ............. RetroArch menu / PS2 pause menu"
 echo "    PS + Options .............. exit game back to ES-DE"
 echo "    PS + R1 / PS + L1 ......... save / load state"
 echo "    PS + R2 ................... fast-forward"
+echo "    PS button (PS3) ........... RPCS3 home menu (exit game)"
+echo "    L3+R3 (PS4) ............... quit shadPS4"
 echo ""
 echo "  One-time manual steps:"
 echo "    • Azahar (3DS): map the controller once in its settings"

@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<ruleList>
+    <emulator name="BBLAUNCHER">
+        <!-- Bloodborne launcher/mod manager for shadPS4 (github.com/rainmakerv3/BB_Launcher) -->
+        <rule type="systempath">
+            <entry>BB_Launcher</entry>
+            <entry>bblauncher</entry>
+        </rule>
+        <rule type="staticpath">
+            <entry>~/Applications/BB_Launcher*.AppImage</entry>
+        </rule>
+    </emulator>
+</ruleList>
