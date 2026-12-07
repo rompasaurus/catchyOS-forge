@@ -1,2 +1,4 @@
 *.bak
 .smbcredentials
+__pycache__/
+*.pyc
