@@ -277,16 +277,20 @@ Fixes Xbox One S Bluetooth connectivity by:
 
 ### setup-ps4-bt-controller.sh — PS4/PS5 Controller
 
-Fixes a DualShock 4 / DualSense that won't reconnect after sleep or reboot (light bar blinks, then gives up; only "forget + re-pair" worked). The bluetoothd log shows a connection collision — `Refusing input device connect: Operation already in progress` — followed by `Permission denied` on re-pair. The script:
-1. Sets `FastConnectable = true` in `/etc/bluetooth/main.conf` so the controller's own connect attempt wins
-2. Sets `JustWorksRepairing = always` so a bonded controller can re-pair (SHARE + PS) without "forget device"
-3. Sets `AutoEnable = true` so the adapter powers on at boot/resume
-4. Disables `btusb` USB autosuspend (Intel AX2xx and other USB BT chips drop links after suspend)
-5. **Reconnect-mode fix:** flips `HIDNormallyConnectable` to false in BlueZ's cached SDP record for the pad (`/var/lib/bluetooth/<adapter>/cache/<MAC>`). Otherwise BlueZ pages the powered-off pad every 30 s for 3 minutes after it drops, and that outgoing attempt holds the HID channel, so pressing PS gets rejected with `Operation already in progress`. PlayStation pads always reconnect themselves, so BlueZ just waits now.
-6. **BlueZ 5.88+ regression fix:** adds a systemd drop-in (`/etc/systemd/system/bluetooth.service.d/no-policy-plugin.conf`) running `bluetoothd --noplugin=policy`. BlueZ 5.88's policy plugin connects a bonded classic device's services itself 2 s after it links up, which collides with the pad opening its own HID channels and drops the link. The plugin only auto-connects classic-BT audio profiles, so BLE devices are unaffected. Delete the drop-in to undo.
-7. Marks every paired Sony controller (vendor `054C`) as trusted and restarts bluetooth
+Fixes a DualShock 4 / DualSense that won't reconnect after sleep, reboot or power-off (light bar blinks, then gives up; only "forget + re-pair" worked).
 
-Re-run after re-pairing the controller, since pairing rewrites BlueZ's cache.
+**Root cause (proven with `btmon`):** on reconnect the pad asks to open its HID control channel (L2CAP PSM 17) about 50 ms *before* link encryption is up. On Secure Simple Pairing (SSP) links the kernel refuses any channel on an unencrypted link (`hci_conn_check_link_mode` in `net/bluetooth/l2cap_core.c`), replying `Connection refused - security block`, then drops the link with `Authentication Failure`. A fresh pairing works because encryption is already up; every later reconnect fails. This is common with third-party/clone DualShock 4s.
+
+The script:
+1. **Turns SSP off on the adapter** via `bt-ssp-off.service` (runs after bluetoothd, which turns SSP on) and a `systemd-sleep` hook (re-applies after resume). The kernel then answers "pending" and waits for encryption instead of refusing. Existing pairing keys keep working. Trade-off: *new* classic-Bluetooth pairings (headsets, speakers) use legacy PIN pairing; BLE devices are unaffected.
+2. Sets `FastConnectable = true`, `JustWorksRepairing = always` (re-pair with SHARE + PS without "forget device") and `AutoEnable = true` in `/etc/bluetooth/main.conf`
+3. Disables `btusb` USB autosuspend (Intel AX2xx and other USB BT chips drop links after suspend)
+4. Marks every paired Sony controller as trusted and restarts bluetooth
+5. Removes the `no-policy-plugin.conf` drop-in an earlier version of this script installed (it stopped the adapter page-scanning)
+
+Tested on BlueZ 5.87. BlueZ 5.88's policy plugin also auto-opens HID 2 s after a bonded classic device connects, which can collide with the pad; the script warns on 5.88+.
+
+To undo the SSP change: `sudo systemctl disable --now bt-ssp-off.service`, delete `/etc/systemd/system/bt-ssp-off.service`, `/usr/local/bin/bt-ssp-off` and `/usr/lib/systemd/system-sleep/bt-ssp-off`, then restart bluetooth.
 
 Backs up `main.conf` to `main.conf.bak-before-ps4fix` on first run. Idempotent. Run without sudo.
 
