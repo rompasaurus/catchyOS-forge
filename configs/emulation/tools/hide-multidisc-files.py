@@ -7,13 +7,18 @@ Without --apply it only reports. Adds <game><path>..</path><hidden>true</hidden>
 entries to each system's gamelist.xml (backup written next to it as gamelist.xml.pre-hide).
 Also hides BIOS archives (neogeo.zip) that sit in arcade folders.
 """
-import os, sys, shutil
+import os, re, sys, shutil
 import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
 
 ROMS = sys.argv[1]
 APPLY = "--apply" in sys.argv
-BIOS_FILES = {"neogeo.zip"}
+# Arcade BIOS / device sets: MAME needs the files, but they aren't games
+BIOS_FILES = {"neogeo.zip", "pgm.zip", "playch10.zip", "skns.zip", "cpzn1.zip", "cpzn2.zip",
+              "decocass.zip", "nss.zip", "stvbios.zip", "naomi.zip", "awbios.zip", "cvs.zip",
+              "isgsm.zip", "konamigx.zip", "megatech.zip", "megaplay.zip", "segasp.zip",
+              "hikaru.zip", "chihiro.zip", "triforce.zip", "coh1000c.zip", "coh1000t.zip",
+              "coh3002c.zip", "taitofx1.zip", "tps.zip", "sys573.zip", "hng64.zip"}
 
 total = 0
 for system in sorted(os.listdir(ROMS)):
@@ -37,6 +42,18 @@ for system in sorted(os.listdir(ROMS)):
         if os.path.exists(os.path.join(sdir, b)):
             to_hide.add(os.path.normpath("./" + b))
 
+    unhidden_bios = [e for e in root if os.path.basename(e.findtext("path") or "") in BIOS_FILES
+                     and e.findtext("hidden") != "true"]
+    if unhidden_bios and APPLY:
+        text = open(gl, encoding="utf-8").read()
+        for e in unhidden_bios:
+            p = e.findtext("path")
+            text = re.sub(r"(<path>" + re.escape(escape(p)) + r"</path>)", r"\1\n    <hidden>true</hidden>", text, count=1)
+        open(gl, "w", encoding="utf-8", newline="").write(text)
+        ET.parse(gl)
+    if unhidden_bios:
+        print(f"{system:14} hiding {len(unhidden_bios):4} listed BIOS sets")
+        total += len(unhidden_bios)
     new = sorted(p for p in to_hide if p not in listed)
     if not new:
         continue

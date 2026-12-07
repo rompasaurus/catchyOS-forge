@@ -305,7 +305,7 @@ Sets up a complete emulation machine from a ROM drive laid out as `<drive>/roms/
 3. RetroArch: 76 extra buildbot cores (`configs/emulation/retroarch-cores.txt`), controller autoconfig profiles, Vulkan, CRT/LCD shaders, run-ahead, save import
 4. Gamelists on the drive: escapes stray `&` (invalid XML makes ES-DE drop the whole list), strips `[Master list #N]` description prefixes, sets per-system default emulators, hides disc files covered by `.m3u` playlists. Backups in `~/ES-DE/gamelist-backups/`
 5. ES-DE: gamelist + artwork links to the drive, Apple II `.m3u` support, 9 themes with an extra-small font option added to Art Book Next and Colorful (Revisited), PS4 controller layout
-6. PCSX2 + Dolphin configs (`configs/emulation/`), missing arcade artwork from libretro-thumbnails, RetroAchievements login (stores a token only, never the password; hardcore off so save states work)
+6. PCSX2 + Dolphin configs (`configs/emulation/`), missing artwork for any game from libretro-thumbnails (also fixes folder-style games like ScummVM `.scummvm` / PS3 `.ps3`, whose art ES-DE looks up under the full folder name), arcade BIOS sets hidden from the list, RetroAchievements login (stores a token only, never the password; hardcore off so save states work)
 
 Controller hotkeys (PS4 layout): **L3+R3** = RetroArch menu / PS2 pause menu / GameCube exit, **PS+Triangle** = menu, **PS+Options** = exit, **PS+R1/L1** = save/load state, **PS+R2** = fast-forward.
 

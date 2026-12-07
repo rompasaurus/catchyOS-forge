@@ -22,7 +22,8 @@
 #       9 themes (+ extra-small font option), PS4 controller layout
 #    7. PCSX2 + Dolphin configs (PS-button hotkeys, L3+R3 menu/exit, Vulkan, upscaling),
 #       PS3 firmware for RPCS3
-#    8. Missing arcade artwork from libretro-thumbnails
+#    8. Artwork: arcade + any game without art from libretro-thumbnails; copies art
+#       for folder-style games (ScummVM, PS3 .ps3, ...) to the name ES-DE looks for
 #    9. RetroAchievements login (token only; your password is never stored)
 #
 # Usage: bash scripts/setup-emulation.sh [options]     (NOT with sudo)
@@ -326,7 +327,7 @@ if command -v rpcs3 >/dev/null && [[ ! -f "$HOME/.config/rpcs3/dev_flash/vsh/etc
 fi
 
 # ─── 8. Arcade artwork ───────────────────────────────────────────────────────
-step "8. Arcade artwork"
+step "8. Artwork"
 
 if [[ $SKIP_ART -eq 1 ]]; then
     info "Skipped (--skip-art)."
@@ -339,7 +340,11 @@ else
             || warn "Couldn't list libretro-thumbnails/$repo"
     done
     python3 -I "$TOOLS/fetch-arcade-art.py" "$ROMS" "$TMP/lists" | tail -15
+    info "Looking up art for every other game that has none..."
+    python3 -I "$TOOLS/fetch-missing-art.py" "$ROMS" --apply | tail -20
 fi
+# ES-DE wants folder-games' art under the full folder name ("X.scummvm.png") — copy it
+python3 -I "$TOOLS/fix-media-names.py" "$ROMS" --apply | tail -12
 
 # ─── 9. RetroAchievements ────────────────────────────────────────────────────
 step "9. RetroAchievements"
