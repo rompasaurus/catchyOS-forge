@@ -23,7 +23,10 @@
 #          5. Disable BlueZ's host-side auto-reconnect for the pad (root cause):
 #             flip HIDNormallyConnectable to false in BlueZ's cached SDP record so
 #             BlueZ stops paging the pad and lets it reconnect itself
-#          6. Mark every paired PlayStation controller as trusted
+#          6. BlueZ 5.88+: run bluetoothd with --noplugin=policy. 5.88's policy plugin
+#             opens the HID channels itself 2s after the pad links up, colliding
+#             with the pad's own connection (confirmed with bluetoothd debug log)
+#          7. Mark every paired PlayStation controller as trusted
 #
 # Re-run after re-pairing the controller (pairing rewrites BlueZ's cache).
 #
@@ -144,7 +147,7 @@ while read -r _ mac _; do
     fi
 done < <(bluetoothctl devices Paired 2>/dev/null || bluetoothctl devices 2>/dev/null)
 
-# ─── 7. Stop BlueZ racing the controller on reconnect (the actual root cause) ─
+# ─── 7. Stop BlueZ's reconnect-mode paging racing the controller ─────────────
 # The controller's SDP record sets HIDNormallyConnectable=true, so BlueZ enters
 # "reconnect mode" whenever the pad drops (power off, sleep) and pages it every 30s
 # for 3 minutes. An outgoing attempt holds the HID control channel open, so when you
@@ -186,14 +189,55 @@ PY
     done
 fi
 
-# ─── 8. Restart bluetooth (reloads cache + config) ───────────────────────────
+# ─── 8. BlueZ 5.88+ regression: policy plugin pre-empts the pad ──────────────
+# BlueZ 5.88 added a "grace timer" to plugins/policy.c: 2s after any bonded BR/EDR
+# device links up, if no *audio* profile is connected, it calls
+# btd_device_connect_services() and opens the HID channels itself. A DualShock 4 opens
+# its own HID channels at about the same moment, so bluetoothd refuses the pad
+# ("Refusing input device connect: Operation already in progress") and drops the link.
+# Debug log of the failure:
+#   policy_connect_cb() Bonded BREDR ACL connected for .../dev_<MAC>
+#   input_device_connect()                      <- policy grace timer, ~2s later
+#   connect_event_cb() Incoming connection from <MAC> on PSM 19
+#   connect_event_cb() Refusing input device connect: Operation already in progress (114)
+# Not present in 5.86/5.87; unchanged in upstream master. Fix: run bluetoothd without
+# the policy plugin. That plugin only auto-connects classic-BT *audio* profiles
+# (headphones/speakers) and handles AutoEnable; BLE mice/keyboards/Xbox pads and the
+# adapter's power state (restored by KDE) are unaffected.
+
+DROPIN_DIR="/etc/systemd/system/bluetooth.service.d"
+DROPIN="$DROPIN_DIR/no-policy-plugin.conf"
+BLUEZ_VER=$(/usr/lib/bluetooth/bluetoothd --version 2>/dev/null || echo 0)
+if [[ "$(printf '%s\n' 5.88 "$BLUEZ_VER" | sort -V | head -1)" == "5.88" ]]; then
+    if [[ -f "$DROPIN" ]]; then
+        log "bluetoothd already runs without the policy plugin (BlueZ $BLUEZ_VER)."
+    else
+        info "BlueZ $BLUEZ_VER: disabling the policy plugin (5.88 grace-timer regression)..."
+        sudo mkdir -p "$DROPIN_DIR"
+        sudo tee "$DROPIN" > /dev/null <<'UNIT'
+# Added by catchyOS-forge setup-ps4-bt-controller.sh
+# BlueZ 5.88+ policy plugin auto-connects HID 2s after a bonded BR/EDR link comes up,
+# racing PlayStation controllers that open their own HID channels. Remove this file
+# and run `sudo systemctl daemon-reload && sudo systemctl restart bluetooth` to undo.
+[Service]
+ExecStart=
+ExecStart=/usr/lib/bluetooth/bluetoothd --noplugin=policy
+UNIT
+        sudo systemctl daemon-reload
+        log "bluetoothd will run with --noplugin=policy"
+    fi
+else
+    log "BlueZ $BLUEZ_VER predates the 5.88 policy regression — plugin left enabled."
+fi
+
+# ─── 9. Restart bluetooth (reloads cache + config) ───────────────────────────
 
 info "Restarting bluetooth service..."
 sudo systemctl enable --now bluetooth > /dev/null 2>&1 || true
 sudo systemctl restart bluetooth
 sleep 3
 
-# ─── 9. Trust paired PlayStation controllers ─────────────────────────────────
+# ─── 10. Trust paired PlayStation controllers ─────────────────────────────────
 
 if [[ ${#PS_MACS[@]} -eq 0 ]]; then
     warn "No paired PlayStation controller found."
@@ -206,7 +250,7 @@ else
     done
 fi
 
-# ─── 10. Verify ───────────────────────────────────────────────────────────────
+# ─── 11. Verify ───────────────────────────────────────────────────────────────
 
 echo ""
 info "Verification:"
@@ -218,6 +262,9 @@ for k in FastConnectable JustWorksRepairing AutoEnable; do
     fi
 done
 [[ -f "$BTUSB_CONF" ]] && echo -e "  ${GREEN}✓${NC} btusb autosuspend disabled"
+if systemctl show bluetooth -p ExecStart 2>/dev/null | grep -q 'noplugin=policy'; then
+    echo -e "  ${GREEN}✓${NC} bluetoothd running without policy plugin (5.88 race fix)"
+fi
 if bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then
     echo -e "  ${GREEN}✓${NC} Bluetooth adapter powered on"
 else

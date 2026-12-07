@@ -282,8 +282,9 @@ Fixes a DualShock 4 / DualSense that won't reconnect after sleep or reboot (ligh
 2. Sets `JustWorksRepairing = always` so a bonded controller can re-pair (SHARE + PS) without "forget device"
 3. Sets `AutoEnable = true` so the adapter powers on at boot/resume
 4. Disables `btusb` USB autosuspend (Intel AX2xx and other USB BT chips drop links after suspend)
-5. **Root cause fix:** flips `HIDNormallyConnectable` to false in BlueZ's cached SDP record for the pad (`/var/lib/bluetooth/<adapter>/cache/<MAC>`). Otherwise BlueZ pages the powered-off pad every 30 s for 3 minutes after it drops, and that outgoing attempt holds the HID channel, so pressing PS gets rejected with `Operation already in progress`. PlayStation pads always reconnect themselves, so BlueZ just waits now.
-6. Marks every paired Sony controller (vendor `054C`) as trusted and restarts bluetooth
+5. **Reconnect-mode fix:** flips `HIDNormallyConnectable` to false in BlueZ's cached SDP record for the pad (`/var/lib/bluetooth/<adapter>/cache/<MAC>`). Otherwise BlueZ pages the powered-off pad every 30 s for 3 minutes after it drops, and that outgoing attempt holds the HID channel, so pressing PS gets rejected with `Operation already in progress`. PlayStation pads always reconnect themselves, so BlueZ just waits now.
+6. **BlueZ 5.88+ regression fix:** adds a systemd drop-in (`/etc/systemd/system/bluetooth.service.d/no-policy-plugin.conf`) running `bluetoothd --noplugin=policy`. BlueZ 5.88's policy plugin connects a bonded classic device's services itself 2 s after it links up, which collides with the pad opening its own HID channels and drops the link. The plugin only auto-connects classic-BT audio profiles, so BLE devices are unaffected. Delete the drop-in to undo.
+7. Marks every paired Sony controller (vendor `054C`) as trusted and restarts bluetooth
 
 Re-run after re-pairing the controller, since pairing rewrites BlueZ's cache.
 
