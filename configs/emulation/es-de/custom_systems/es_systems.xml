@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<systemList>
+  <system>
+    <name>apple2</name>
+    <fullname>Apple II</fullname>
+    <path>%ROMPATH%/apple2</path>
+    <extension>.do .DO .dsk .DSK .nib .NIB .po .PO .7z .7Z .zip .ZIP .m3u .M3U</extension>
+    <command label="AppleWin">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/applewin_libretro.so %ROM%</command>
+    <command label="LinApple (Standalone)">%EMULATOR_LINAPPLE% -f -b --d1 %ROM%</command>
+    <command label="Mednafen (Standalone)">%EMULATOR_MEDNAFEN% -force_module apple2 %ROM%</command>
+    <command label="MAME - Current">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mame_libretro.so "apple2e -rompath \"%GAMEDIRRAW%;%ROMPATH%/apple2\" -gameio joy -flop1 \"%GAMEDIRRAW%/%FILENAME%\""</command>
+    <command label="MAME (Standalone)">%STARTDIR%=~/.mame %EMULATOR_MAME% -rompath %GAMEDIR%\;%ROMPATH%/apple2 apple2e -gameio joy -flop1 %ROM%</command>
+    <command label="izapple2 (Standalone)">%EMULATOR_IZAPPLE2% %ROM%</command>
+    <platform>apple2</platform>
+    <theme>apple2</theme>
+  </system>
+</systemList>

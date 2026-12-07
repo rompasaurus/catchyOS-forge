@@ -71,12 +71,13 @@ show_menu() {
     echo "  18) Zsh Theme + Icons    (Starship Catppuccin Powerline + Nerd Font)"
     echo "  19) Anki Flashcards       (Spaced-repetition learning app)"
     echo "  20) PS4/PS5 BT Controller (Reconnect after sleep/reboot fix)"
+    echo "  21) Emulation Setup       (ES-DE + emulators from a ROM drive)"
     echo ""
     echo -e "  ${BOLD}── Batch ──${NC}"
-    echo "  21) All of the above"
+    echo "  22) All of the above"
     echo "   0) Exit"
     echo ""
-    read -rp "Choice [0-21]: " choice
+    read -rp "Choice [0-22]: " choice
     echo ""
 
     case "$choice" in
@@ -100,7 +101,8 @@ show_menu() {
         18) run_script "setup-zsh-theme.sh" ;;
         19) run_script "setup-anki.sh" ;;
         20) run_script "setup-ps4-bt-controller.sh" ;;
-        21) run_all ;;
+        21) run_script "setup-emulation.sh" ;;
+        22) run_all ;;
         0)  echo "Bye!"; exit 0 ;;
         *)  err "Invalid choice"; show_menu ;;
     esac
@@ -154,6 +156,7 @@ for arg in "$@"; do
         --taskbar)   run_script "patch-taskbar-indicator.sh" ;;
         --xbox)      run_script "setup-xbox-bt-controller.sh" ;;
         --ps4)       run_script "setup-ps4-bt-controller.sh" ;;
+        --emulation) run_script "setup-emulation.sh" ;;
         --software)  run_script "install-software.sh" ;;
         --cac)       run_script "setup-cac.sh" ;;
         --claude)    run_script "setup-claude-code.sh" ;;
@@ -179,6 +182,7 @@ for arg in "$@"; do
             echo "  --taskbar    Uniform light gray taskbar indicator"
             echo "  --xbox       Xbox Bluetooth controller (xpadneo)"
             echo "  --ps4        PS4/PS5 Bluetooth controller reconnect fix"
+            echo "  --emulation  ES-DE + all emulators from a ROM drive (not in --all)"
             echo "  --software   Software selection (browsers, IDEs, media, etc.)"
             echo "  --cac        CAC smart card setup for Chrome"
             echo "  --claude     Claude Code CLI (Anthropic)"
