@@ -6,7 +6,7 @@
 # SteamOS version of setup-emulation.sh. The differences:
 #   - SteamOS's system files are read-only (no pacman): emulators are Flatpaks (RetroArch,
 #     PCSX2, Dolphin, Azahar) and the ES-DE AppImage, all under your user
-#   - the ROM drive is the PC's Windows share (default //DOOKINTEL/roms = K:oms), mounted read-only
+#   - the ROM drive is the PC's Windows share (default //DOOKINTEL/roms = K:\roms), mounted read-only
 #   - only systems the Deck runs well are copied, and only the games we also put in Steam on
 #     the PC: RetroAchievements-compatible and rated 70 % or better. Small systems first, then
 #     the disc systems best-rated first, until the SD card (or internal storage) is full
@@ -23,7 +23,7 @@
 #
 # Options:
 #   --host NAME|IP        PC sharing the ROM drive (default DOOKINTEL, falls back to 192.168.2.106)
-#   --share NAME          Windows share with the games (default roms = the PC's K:oms;
+#   --share NAME          Windows share with the games (default roms = the PC's K:\roms;
 #                         a share of the whole drive with a roms/ folder inside works too)
 #   --user NAME           Windows account for the share (asked if not given)
 #   --roms PATH           use an already-mounted roms folder instead of mounting the share

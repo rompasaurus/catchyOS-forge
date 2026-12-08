@@ -322,7 +322,7 @@ git clone https://github.com/rompasaurus/catchyOS-forge ~/catchyOS-forge
 bash ~/catchyOS-forge/scripts/setup-steamdeck.sh
 ```
 
-1. Mounts the PC's share read-only (`//DOOKINTEL/roms` = `K:oms`, falling back to `192.168.2.106`; asks for the Windows login once and keeps it in `~/.config/forge/` with mode 600). Sets a Deck password first if there is none (sudo needs one)
+1. Mounts the PC's share read-only (`//DOOKINTEL/roms` = `K:\roms`, falling back to `192.168.2.106`; asks for the Windows login once and keeps it in `~/.config/forge/` with mode 600). Sets a Deck password first if there is none (sudo needs one)
 2. Picks the SD card with the most free space (else internal storage): games go to `<card>/Emulation/roms`, `~/ROMs` links there
 3. Apps without touching SteamOS's read-only system: Flatpaks RetroArch, PCSX2, Dolphin, Azahar; the ES-DE Steam Deck AppImage; RetroArch cores from the libretro buildbot, slang shaders, controller profiles
 4. Copies the games we also put in Steam on the PC: RetroAchievements-compatible and rated 70 %+, only from systems the Deck runs well (no PS3/PS4/Xbox 360/Wii U/Switch). That's ~3,250 games / ~330 GB. If the card is smaller, cartridge systems go first, then disc games best-rated first. GameCube ISOs are compressed to RVZ (about half the size) when everything wouldn't fit. Resumable `rsync`; re-run to add new games. Gamelists, BIOS and saves come along
