@@ -343,6 +343,8 @@ if command -v rpcs3 >/dev/null; then
         cp "$CFG/rpcs3/Default.yml" "$HOME/.config/rpcs3/input_configs/global/Default.yml"
         log "RPCS3: PS4 controller mapped (SDL, player 1). PS button opens RPCS3's home menu (exit game)."; }
     cp -n "$CFG"/rpcs3/custom_configs/*.yml "$HOME/.config/rpcs3/custom_configs/"
+    # disc keys for encrypted .iso images, folder games, borderless window, any controller
+    bash "$SCRIPT_DIR/fix-ps3.sh" --roms "$ROMS" || warn "fix-ps3.sh failed - run it again: bash scripts/fix-ps3.sh"
 fi
 
 # ─── 8. Arcade artwork ───────────────────────────────────────────────────────

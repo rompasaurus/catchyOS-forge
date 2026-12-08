@@ -25,7 +25,7 @@ DEFAULT_EMULATOR = {
     "pcengine":    "Beetle PCE FAST",
     "pcenginecd":  "Beetle PCE FAST",
     "atarijaguar": "BigPEmu",
-    "ps3":         "RPCS3 Directory (Standalone)",
+    "ps3":         "RPCS3 ISO (Standalone)",
     "xbox360":     "Xenia Edge (Standalone)",
 }
 

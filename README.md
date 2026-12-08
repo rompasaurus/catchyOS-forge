@@ -30,6 +30,7 @@ A modular, idempotent system setup framework for **CachyOS** (Arch Linux). One m
   - [setup-xbox-bt-controller.sh — Xbox Controller](#setup-xbox-bt-controllersh--xbox-controller)
   - [setup-ps4-bt-controller.sh — PS4/PS5 Controller](#setup-ps4-bt-controllersh--ps4ps5-controller)
   - [setup-emulation.sh — ES-DE + Emulators](#setup-emulationsh--es-de--emulators)
+  - [fix-ps3.sh — PS3 Games in RPCS3](#fix-ps3sh--ps3-games-in-rpcs3)
   - [setup-cac.sh — DoD CAC Smart Card](#setup-cacsh--dod-cac-smart-card)
   - [setup-citrix-cac.sh — Citrix VDI + CAC](#setup-citrix-cacsh--citrix-vdi--cac)
   - [setup-claude-code.sh — Claude Code CLI](#setup-claude-codesh--claude-code-cli)
@@ -440,6 +441,19 @@ Opens broader UFW firewall rules for full Steam functionality:
 - `3478-4380/UDP` — Steamworks P2P and voice chat
 - Outbound HTTP/HTTPS for content delivery
 
+### fix-ps3.sh — PS3 Games in RPCS3
+
+```bash
+bash scripts/fix-ps3.sh                 # or --roms /path/to/roms
+```
+
+Makes every PS3 game on the ROM drive playable (also run by `setup-emulation.sh`; safe to re-run):
+
+1. **Disc keys** — Redump PS3 disc images (`.iso`) are encrypted and RPCS3 (2026+) boots them only with the disc's key. Each image is matched to its redump.org entry (title + exact size) and its key saved as `<image>.key` in `~/.config/rpcs3/data/redump/` and next to the image
+2. **Folder games** — `<Game>.ps3` stubs (holding the serial) are registered in RPCS3's `games.yml`, so ES-DE's "RPCS3 Game Serial" launch finds `<Game>/<serial>/`
+3. **Window** — borderless fullscreen, mouse not locked to the game, cursor hidden when idle (Alt+Tab / Super no longer blanks the screen)
+4. **Any controller** — RPCS3 and Dolphin only answer the one controller named in their config. An ES-DE game-start script (`~/ES-DE/scripts/game-start/pad-sync.sh` → `pad-sync.py`, SDL3) points them at whichever controller is connected first: PS4, PS5, Xbox or Steam Controller
+
 ### fix-bluetooth.sh — Bluetooth Recovery
 
 3-step escalation fix for Bluetooth controllers that disappear after sleep/suspend on CachyOS:
@@ -499,6 +513,7 @@ catchyOS-forge/
     ├── setup-xbox-bt-controller.sh     # Xbox BT controller (xpadneo)
     ├── setup-ps4-bt-controller.sh      # PS4/PS5 BT reconnect fix
     ├── setup-emulation.sh              # ES-DE + emulators from a ROM drive
+    ├── fix-ps3.sh                      # PS3: disc keys, folder games, any controller
     ├── setup-cac.sh                    # DoD CAC smart card
     ├── setup-citrix-cac.sh             # Citrix VDI + CAC passthrough
     ├── setup-claude-code.sh            # Claude Code CLI
