@@ -454,6 +454,17 @@ Makes every PS3 game on the ROM drive playable (also run by `setup-emulation.sh`
 3. **Window** — borderless fullscreen, mouse not locked to the game, cursor hidden when idle (Alt+Tab / Super no longer blanks the screen)
 4. **Any controller** — RPCS3 and Dolphin only answer the one controller named in their config. An ES-DE game-start script (`~/ES-DE/scripts/game-start/pad-sync.sh` → `pad-sync.py`, SDL3) points them at whichever controller is connected first: PS4, PS5, Xbox or Steam Controller
 
+### More games with RetroAchievements (ROM drive tools)
+
+RetroAchievements only awards achievements for dumps it accepts. These fix copies on the ROM drive (shared with windows-forge; run once from either PC; originals move to `roms/_replaced/`):
+
+```bash
+T=configs/emulation/tools
+python3 -I $T/apply-ra-patches.py   /path/to/roms --hasher RAHasher --cache ra-gameid-cache.json --apply   # RA's required patches (RAPatches)
+python3 -I $T/find-ra-compatible.py /path/to/roms --hasher RAHasher --apply   # swap rejected dumps for accepted ones from the source collection
+python3 -I $T/rvz-to-iso.py         /path/to/roms --dolphin-tool dolphin-tool --hasher RAHasher   # GameCube .rvz -> .iso
+```
+
 ### fix-bluetooth.sh — Bluetooth Recovery
 
 3-step escalation fix for Bluetooth controllers that disappear after sleep/suspend on CachyOS:
