@@ -116,7 +116,7 @@ PY
 
 # ─── 4. Controllers ──────────────────────────────────────────────────────────
 step "4. Controllers (any pad in RPCS3 / Dolphin)"
-if ! ldconfig -p | grep -q 'libSDL3\.so'; then
+if ! ldconfig -p | grep 'libSDL3\.so' >/dev/null; then
     info "Installing SDL3 (used to detect the controller)..."
     sudo pacman -S --needed --noconfirm sdl3
 fi
