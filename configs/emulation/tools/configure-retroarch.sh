@@ -50,6 +50,10 @@ setkey input_disk_next_btn 1                  # PS+Circle   -> next disc (multi-
 setkey input_hotkey_block_delay 5
 setkey joypad_autoconfig_dir "$RA/autoconfig"
 setkey quit_press_twice false
+# Steam's desktop layout turns controller buttons into keys while an emulator window has
+# focus (A = Enter, B / Menu = Escape, Y = Space, d-pad = arrows). RetroArch reads the pad
+# itself, so those keys must not quit, fast-forward or press Start a second time.
+for k in input_exit_emulator input_toggle_fast_forward input_player1_start input_player1_select          input_player1_up input_player1_down input_player1_left input_player1_right          input_player1_gun_start input_player1_gun_select; do setkey "$k" nul; done
 setkey pause_nonactive false
 setkey savefile_directory "$RA/saves"
 setkey savestate_directory "$RA/states"
