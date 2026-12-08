@@ -13,11 +13,14 @@ the hotkey button). Hotkeys (PS = Xbox / Steam button):
   PS + R2       fast-forward (hold)              PS + Share    swap screens
   PS + Triangle next screen layout
 
-Usage: python -I azahar-controls.py <qt-config.ini>    (Azahar must be closed)
+Usage: python -I azahar-controls.py <qt-config.ini> [--hotkey back]    (Azahar must be closed)
+  --hotkey back: View/Select is the hotkey button instead (Steam Deck: Steam keeps its own
+  button), and View + R3 swaps the screens.
 """
 import os, re, sys
 
 INI = sys.argv[1]
+HOTKEY_BACK = "--hotkey" in sys.argv and sys.argv[sys.argv.index("--hotkey") + 1:][:1] == ["back"]
 
 # SDL GameController buttons / axes
 A, B, X, Y, BACK, GUIDE, START, LS, RS, LB, RB, UP, DOWN, LEFT, RIGHT = range(15)
@@ -58,6 +61,9 @@ def q(v):     # QSettings ini: values with commas must be quoted, or they become
 
 
 def main():
+    mod = BACK if HOTKEY_BACK else GUIDE
+    if HOTKEY_BACK:
+        HOTKEYS["Swap Screens"] = btn(RS)
     raw = open(INI, encoding="utf-8-sig").read() if os.path.isfile(INI) else ""
     nl = "\r\n" if "\r\n" in raw else "\n"
     lines = raw.splitlines()
@@ -98,7 +104,7 @@ def main():
           "hideInactiveMouse": "true", "hideInactiveMouse\\default": "false"}
     for action, second in HOTKEYS.items():
         key = "Shortcuts\\" + qkey("Main Window") + "\\" + qkey(action) + "\\controller_keyseq"
-        ui[key] = q(btn(GUIDE) + "||" + second)
+        ui[key] = q(btn(mod) + "||" + second)
         ui[key + "\\default"] = "false"
     set_keys("UI", ui)
     if "Shortcuts" in sections:           # written there by an earlier version of this tool
@@ -111,7 +117,7 @@ def main():
         out.append(f"[{s}]"); out += sections[s]
     os.makedirs(os.path.dirname(os.path.abspath(INI)), exist_ok=True)
     open(INI, "w", encoding="utf-8", newline="").write(nl.join(out) + nl)
-    print(f"Azahar: any controller (3DS layout), PS-button hotkeys -> {INI}")
+    print(f"Azahar: any controller (3DS layout), {'View' if HOTKEY_BACK else 'PS'}-button hotkeys -> {INI}")
 
 
 main()

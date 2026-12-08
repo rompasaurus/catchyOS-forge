@@ -30,6 +30,7 @@ A modular, idempotent system setup framework for **CachyOS** (Arch Linux). One m
   - [setup-xbox-bt-controller.sh — Xbox Controller](#setup-xbox-bt-controllersh--xbox-controller)
   - [setup-ps4-bt-controller.sh — PS4/PS5 Controller](#setup-ps4-bt-controllersh--ps4ps5-controller)
   - [setup-emulation.sh — ES-DE + Emulators](#setup-emulationsh--es-de--emulators)
+  - [setup-steamdeck.sh — Emulation on the Steam Deck](#setup-steamdecksh--emulation-on-the-steam-deck)
   - [fix-ps3.sh — PS3 Games in RPCS3](#fix-ps3sh--ps3-games-in-rpcs3)
   - [setup-cac.sh — DoD CAC Smart Card](#setup-cacsh--dod-cac-smart-card)
   - [setup-citrix-cac.sh — Citrix VDI + CAC](#setup-citrix-cacsh--citrix-vdi--cac)
@@ -312,6 +313,30 @@ Controller hotkeys (PS4 layout): **L3+R3** = RetroArch menu / PS2 pause menu / G
 
 Options: `--roms PATH`, `--skip-packages`, `--skip-art`, `--no-achievements`, `--reset-theme`, `--ps4-controller`. Idempotent; existing configs are backed up once as `*.bak-forge`. Run without sudo.
 
+### setup-steamdeck.sh — Emulation on the Steam Deck
+
+The same emulation setup for a Steam Deck (SteamOS), with the games copied over the network from the PC's shared ROM drive. Run it on the Deck in Desktop Mode, in Konsole, without sudo:
+
+```bash
+git clone https://github.com/rompasaurus/catchyOS-forge ~/catchyOS-forge
+bash ~/catchyOS-forge/scripts/setup-steamdeck.sh
+```
+
+1. Mounts the PC's share read-only (`//DOOKINTEL/Bertha`, falling back to `192.168.2.106`; asks for the Windows login once and keeps it in `~/.config/forge/` with mode 600). Sets a Deck password first if there is none (sudo needs one)
+2. Picks the SD card with the most free space (else internal storage): games go to `<card>/Emulation/roms`, `~/ROMs` links there
+3. Apps without touching SteamOS's read-only system: Flatpaks RetroArch, PCSX2, Dolphin, Azahar; the ES-DE Steam Deck AppImage; RetroArch cores from the libretro buildbot, slang shaders, controller profiles
+4. Copies the games we also put in Steam on the PC: RetroAchievements-compatible and rated 70 %+, only from systems the Deck runs well (no PS3/PS4/Xbox 360/Wii U/Switch). That's ~3,250 games / ~330 GB. If the card is smaller, cartridge systems go first, then disc games best-rated first. GameCube ISOs are compressed to RVZ (about half the size) when everything wouldn't fit. Resumable `rsync`; re-run to add new games. Gamelists, BIOS and saves come along
+5. Deck-tuned settings (EmuDeck's community defaults for 1280×800): PS1 4× with PGXP, N64 ParaLLEl 2×, Dreamcast 1440×1080, PSP 3×, DS 2×, PS2 2×, GameCube 2×, 3DS 2×
+6. Hotkeys on **View + button** for every controller (Deck, PS4/PS5, Xbox): in Game Mode Steam keeps the Steam/PS button for itself
+7. ES-DE: gamelists + artwork, themes, the same gamelist fixes as `setup-emulation.sh`
+8. RetroAchievements login for RetroArch, PCSX2 and Dolphin (token only)
+9. RetroAchievements inside Steam: Decky Loader + [Achievement Companion](https://github.com/parvagans/achievement-companion) (connect it once in Game Mode with your RA username and Web API key)
+10. Steam library: one shortcut per game with artwork and collections per console + "RetroAchievements" + ES-DE (`steam-shortcuts.py`, the same tool as on Windows)
+
+Hotkeys: **View+Start** quit · **View+R1/L1** save/load state · **View+R2** fast-forward · **View+Y** menu · **L3+R3** RetroArch menu / PS2 pause menu / GameCube exit · 3DS: **View+R3** swap screens.
+
+Options: `--host`, `--share`, `--user`, `--roms PATH` (an already-mounted roms folder), `--dest sd|internal|PATH`, `--select ra-top|ra|all`, `--min-rating N`, `--reserve GB`, `--gc-rvz` / `--no-gc-rvz`, `--persist-mount` (fstab automount), `--skip-copy`, `--skip-apps`, `--no-achievements`, `--no-steam`, `--no-decky`. Safe to re-run.
+
 ### setup-cac.sh — DoD CAC Smart Card
 
 Full DoD CAC smart card setup for Chrome and Firefox:
@@ -524,6 +549,7 @@ catchyOS-forge/
     ├── setup-xbox-bt-controller.sh     # Xbox BT controller (xpadneo)
     ├── setup-ps4-bt-controller.sh      # PS4/PS5 BT reconnect fix
     ├── setup-emulation.sh              # ES-DE + emulators from a ROM drive
+    ├── setup-steamdeck.sh              # the same on a Steam Deck, games from the PC share
     ├── fix-ps3.sh                      # PS3: disc keys, folder games, any controller
     ├── setup-cac.sh                    # DoD CAC smart card
     ├── setup-citrix-cac.sh             # Citrix VDI + CAC passthrough

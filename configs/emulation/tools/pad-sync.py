@@ -38,6 +38,11 @@ else:        # Linux packages: configs in ~/.config
     RPCS3_PAD = os.path.join(HOME, ".config", "rpcs3", "input_configs", "global", "Default.yml")
     DOLPHIN = os.path.join(HOME, ".config", "dolphin-emu")
     SDL_LIBS = [ctypes.util.find_library("SDL3") or "libSDL3.so.0"]
+    # Steam Deck (Flatpak emulators): PAD_SYNC_DOLPHIN=<config dir> PAD_SYNC_RPCS3=<Default.yml> PAD_SYNC_SDL=<libSDL3.so>
+    DOLPHIN = os.environ.get("PAD_SYNC_DOLPHIN", DOLPHIN)
+    RPCS3_PAD = os.environ.get("PAD_SYNC_RPCS3", RPCS3_PAD)
+    if os.environ.get("PAD_SYNC_SDL"):
+        SDL_LIBS.insert(0, os.environ["PAD_SYNC_SDL"])
 
 
 def log(msg):
