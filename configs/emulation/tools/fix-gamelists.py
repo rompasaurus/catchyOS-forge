@@ -18,7 +18,7 @@ ES_SYSTEMS = os.environ.get("ESDE_SYSTEMS_XML", "/usr/share/es-de/resources/syst
 
 DEFAULT_EMULATOR = {
     "n3ds":        "Azahar (Standalone)",
-    "nds":         "melonDS",
+    "nds":         "melonDS DS",
     "ps2":         "PCSX2 (Standalone)",
     "psx":         "Beetle PSX HW",
     "gc":          "Dolphin (Standalone)",
