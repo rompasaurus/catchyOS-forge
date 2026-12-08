@@ -188,6 +188,8 @@ mkdir -p "$RA/system" "$HOME/.config/PCSX2/bios" "$HOME/.local/share/azahar-emu/
     && log "PCSX2 BIOS: $(ls "$HOME/.config/PCSX2/bios" | tr '\n' ' ')"
 [[ -d "$ROMS/bios/3ds" ]] && rsync -a --ignore-existing "$ROMS/bios/3ds/" "$HOME/.local/share/azahar-emu/sysdata/" \
     && log "Azahar sysdata: $(ls "$HOME/.local/share/azahar-emu/sysdata" | tr '\n' ' ')"
+# Azahar: any controller (SDL GameController buttons from all pads), PS-button hotkeys
+python3 -I "$TOOLS/azahar-controls.py" "$HOME/.config/azahar-emu/qt-config.ini"
 
 # ─── 4. RetroArch ────────────────────────────────────────────────────────────
 step "4. RetroArch"
@@ -484,6 +486,5 @@ echo "    PS button (PS3) ........... RPCS3 home menu (exit game)"
 echo "    L3+R3 (PS4) ............... quit shadPS4"
 echo ""
 echo "  One-time manual steps:"
-echo "    • Azahar (3DS): map the controller once in its settings"
 echo "    • Steam running? Settings > Controller > turn off 'Guide button focuses Steam'"
 echo "    • PS4 controller drops after sleep: bash scripts/setup-ps4-bt-controller.sh"

@@ -302,7 +302,7 @@ Backs up `main.conf` to `main.conf.bak-before-ps4fix` on first run. Idempotent. 
 Sets up a complete emulation machine from a ROM drive laid out as `<drive>/roms/<system>/` (ES-DE `gamelist.xml` + `media/` per system, BIOS in `roms/bios/{system,ps2,3ds}`, saves in `roms/_saves`). Finds the drive automatically under `/run/media/$USER/*/roms` (or `--roms PATH`) and links `~/ROMs` to it, so a different drive with the same layout only needs a re-run.
 
 1. Full system update + RetroArch, ~30 Arch libretro cores, ES-DE, PCSX2, RPCS3, Xenia Edge, Azahar, Dolphin, PPSSPP, BigPEmu, melonDS, MAME and other alternatives (repo + AUR); DuckStation AppImage
-2. BIOS into RetroArch, PCSX2 and Azahar; PS3 firmware for RPCS3 from Sony's update server
+2. BIOS into RetroArch, PCSX2 and Azahar; PS3 firmware for RPCS3 from Sony's update server; Azahar mapped to any controller with PS-button hotkeys (`azahar-controls.py`: PS + Options exit, PS + R1/L1 quick save/load, PS + R2 fast-forward, PS + Share swap screens)
 3. RetroArch: 76 extra buildbot cores (`configs/emulation/retroarch-cores.txt`), controller autoconfig profiles, Vulkan, CRT/LCD shaders, run-ahead, save import
 4. Gamelists on the drive: escapes stray `&` (invalid XML makes ES-DE drop the whole list), strips `[Master list #N]` description prefixes, sets per-system default emulators, hides disc files covered by `.m3u` playlists. Backups in `~/ES-DE/gamelist-backups/`
 5. ES-DE: gamelist + artwork links to the drive, Apple II `.m3u` support, 9 themes with an extra-small font option added to Art Book Next and Colorful (Revisited), PS4 controller layout
