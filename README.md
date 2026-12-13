@@ -240,7 +240,7 @@ Installs fuse2 and JetBrains Toolbox from AUR, then launches Toolbox so you can 
 
 ### setup-smb.sh — SMB/CIFS Mounts
 
-Mounts 9 SMB shares from a `dookintel` server via fstab. Creates `~/.smbcredentials` (mode 600) and mount points under `/mnt/dookintel/`. Uses CIFS 3.0 with NTLMv2 auth and auto-mount on boot. Run with `--reconfigure` to update credentials.
+Maps eight shares on MEDIA-ROG under the existing /mnt/dookintel paths with systemd automount. Preview with bash scripts/setup-smb.sh --preview. Use --server DOOKINTEL before cutover, --reconfigure to rotate root-only credentials or --include-legacy to add Steam Library and TV Shows 4 from DOOKINTEL. Reboot after changing an active mount.
 
 ### setup-zshrc.sh — Zsh Configuration
 
@@ -322,7 +322,7 @@ git clone https://github.com/rompasaurus/catchyOS-forge ~/catchyOS-forge
 bash ~/catchyOS-forge/scripts/setup-steamdeck.sh
 ```
 
-1. Mounts the PC's share read-only (`//DOOKINTEL/roms` = `K:\roms`, falling back to `192.168.2.106`; asks for the Windows login once and keeps it in `~/.config/forge/` with mode 600). Sets a Deck password first if there is none (sudo needs one)
+1. Mounts the PC's share read-only (`//MEDIA-ROG/roms` = `K:\roms`; asks for the Windows login once and keeps it in `~/.config/forge/` with mode 600). Sets a Deck password first if there is none (sudo needs one)
 2. Picks the SD card with the most free space (else internal storage): games go to `<card>/Emulation/roms`, `~/ROMs` links there
 3. Apps without touching SteamOS's read-only system: Flatpaks RetroArch, PCSX2, Dolphin, Azahar; the ES-DE Steam Deck AppImage; RetroArch cores from the libretro buildbot, slang shaders, controller profiles
 4. Copies the games we also put in Steam on the PC: RetroAchievements-compatible and rated 70 %+, only from systems the Deck runs well (no PS3/PS4/Xbox 360/Wii U/Switch). That's ~3,250 games / ~330 GB. If the card is smaller, cartridge systems go first, then disc games best-rated first. GameCube ISOs are compressed to RVZ (about half the size) when everything wouldn't fit. Resumable `rsync`; re-run to add new games. Gamelists, BIOS and saves come along

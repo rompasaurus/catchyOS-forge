@@ -6,7 +6,7 @@
 # SteamOS version of setup-emulation.sh. The differences:
 #   - SteamOS's system files are read-only (no pacman): emulators are Flatpaks (RetroArch,
 #     PCSX2, Dolphin, Azahar) and the ES-DE AppImage, all under your user
-#   - the ROM drive is the PC's Windows share (default //DOOKINTEL/roms = K:\roms), mounted read-only
+#   - the ROM drive is the PC's Windows share (default //MEDIA-ROG/roms = K:\roms), mounted read-only
 #   - only systems the Deck runs well are copied, and only the games we also put in Steam on
 #     the PC: RetroAchievements-compatible and rated 70 % or better. Small systems first, then
 #     the disc systems best-rated first, until the SD card (or internal storage) is full
@@ -22,7 +22,7 @@
 # Safe to re-run: copied games, installed apps and logins are kept; new games are added.
 #
 # Options:
-#   --host NAME|IP        PC sharing the ROM drive (default DOOKINTEL, falls back to 192.168.2.106)
+#   --host NAME|IP        PC sharing the ROM drive (default MEDIA-ROG)
 #   --share NAME          Windows share with the games (default roms = the PC's K:\roms;
 #                         a share of the whole drive with a roms/ folder inside works too)
 #   --user NAME           Windows account for the share (asked if not given)
@@ -54,7 +54,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CFG="$SCRIPT_DIR/../configs/emulation"
 TOOLS="$CFG/tools"
 
-HOST="DOOKINTEL"; HOST_IP="192.168.2.106"; SHARE="roms"; WIN_USER=""; ROMS_ARG=""
+HOST="${MEDIA_SERVER:-MEDIA-ROG}"; HOST_IP=""; SHARE="roms"; WIN_USER=""; ROMS_ARG=""
 DEST_ARG=""; SELECT="ra-top"; MIN_RATING=70; RESERVE_GB=20; GC_RVZ="auto"; PERSIST=0
 SKIP_COPY=0; SKIP_APPS=0; NO_RA=0; NO_STEAM=0; NO_DECKY=0
 while [[ $# -gt 0 ]]; do
