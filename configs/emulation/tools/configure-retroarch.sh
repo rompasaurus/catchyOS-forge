@@ -64,7 +64,11 @@ setkey savestate_directory "$RA/states"
 setkey screenshot_directory "$RA/screenshots"
 setkey system_directory "$RA/system"
 setkey savestate_auto_save true               # resume exactly where you left off
-setkey savestate_auto_load true
+if [[ -f "$HOME/.local/share/forge-saves/node/config.xml" ]]; then
+  setkey savestate_auto_load false
+else
+  setkey savestate_auto_load true
+fi
 setkey savestate_thumbnail_enable true
 setkey notification_show_autoconfig true
 setkey video_font_size 24
